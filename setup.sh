@@ -29,6 +29,7 @@ link_config "$DOTFILES_LOCAL/init.lua" "$HOME/.hammerspoon/init.lua"
 link_config "$DOTFILES_LOCAL/ghostty-config" "$HOME/.config/ghostty/config"
 link_config "$DOTFILES_LOCAL/hyprspace-config" "$HOME/.config/hyprspace/config.toml"
 link_config "$DOTFILES_LOCAL/herdr-config" "$HOME/.config/herdr/config.toml"
+link_config "$DOTFILES_LOCAL/herdr-move-pane" "$HOME/.local/bin/herdr-move-pane"
 link_config "$DOTFILES_LOCAL/gpg-agent.conf" "$HOME/.gnupg/gpg-agent.conf"
 
 reload_configs() {
@@ -36,6 +37,7 @@ reload_configs() {
     hyprspace reload-config || echo "    Hyprspace reload failed; config is linked."
   fi
   if command -v herdr >/dev/null 2>&1; then
+    herdr plugin link "$DOTFILES_LOCAL/herdr-last-workspace" >/dev/null || echo "    Herdr plugin link failed."
     herdr server reload-config || echo "    Herdr reload failed; config is linked."
   fi
 }

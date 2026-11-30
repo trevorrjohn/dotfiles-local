@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+state_file=$HERDR_PLUGIN_STATE_DIR/history
+herdr=${HERDR_BIN_PATH:-herdr}
+
+previous=
+if [[ -f $state_file ]]; then
+  previous=$(sed -n 2p "$state_file")
+fi
+
+if [[ -z $previous ]]; then
+  "$herdr" notification show "No previous workspace yet"
+  exit 0
+fi
+
+if ! "$herdr" workspace focus "$previous" >/dev/null 2>&1; then
+  "$herdr" notification show "Previous workspace is gone"
+fi

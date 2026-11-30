@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+show_error() {
+  local status=$?
+  printf '\nMove pane failed (exit %d). Press Enter to close.\n' "$status" >&2
+  read -r _
+  exit "$status"
+}
+trap show_error ERR
+
+if [[ -n ${HERDR_PANE_ID:-} && -n ${HERDR_TAB_ID:-} && -n ${HERDR_WORKSPACE_ID:-} ]]; then
+  source_pane_id=$HERDR_PANE_ID
+  source_tab_id=$HERDR_TAB_ID
+  source_workspace_id=$HERDR_WORKSPACE_ID
+else
+  current_pane_json=$(herdr pane current)
+  source_pane_id=$(jq -r '.result.pane.pane_id' <<<"$current_pane_json")
+  source_tab_id=$(jq -r '.result.pane.tab_id' <<<"$current_pane_json")
+  source_workspace_id=$(jq -r '.result.pane.workspace_id' <<<"$current_pane_json")
+fi
+
+workspace_json=$(herdr workspace list)
+choices=(
+  $'new-tab\tNew tab in this workspace'
+  $'new-workspace\tNew workspace'
+)
+
+while IFS=$'\t' read -r workspace_id workspace_label; do
+  if [[ $workspace_id != "$source_workspace_id" ]]; then
+    choices+=("workspace:$workspace_id"$'\t'"New tab in workspace: $workspace_label")
+  fi
+
+  tab_json=$(herdr tab list --workspace "$workspace_id")
+  while IFS=$'\t' read -r tab_id tab_label; do
+    if [[ $tab_id != "$source_tab_id" ]]; then
+      choices+=("tab:$tab_id"$'\t'"Tab: $workspace_label / $tab_label")
+    fi
+  done < <(jq -r '.result.tabs[] | [.tab_id, .label] | @tsv' <<<"$tab_json")
+done < <(jq -r '.result.workspaces[] | [.workspace_id, .label] | @tsv' <<<"$workspace_json")
+
+selection=$(printf '%s\n' "${choices[@]}" | fzf \
+  --delimiter=$'\t' \
+  --with-nth=2 \
+  --prompt='Move pane to: ' \
+  --height=100% \
+  --layout=reverse \
+  --border=none) || exit 0
+
+destination=${selection%%$'\t'*}
+
+case $destination in
+  new-tab)
+    herdr pane move "$source_pane_id" --new-tab --focus
+    ;;
+  new-workspace)
+    herdr pane move "$source_pane_id" --new-workspace --focus
+    ;;
+  workspace:*)
+    herdr pane move "$source_pane_id" --workspace "${destination#workspace:}" --focus
+    ;;
+  tab:*)
+    herdr pane move "$source_pane_id" --tab "${destination#tab:}" --focus
+    ;;
+esac

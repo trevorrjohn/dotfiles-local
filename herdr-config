@@ -6,6 +6,7 @@ onboarding = false
 # tmux ran on the terminal's own palette (bg=default, fg=default, ANSI blue accents)
 name = "terminal"
 
+auto_switch = false
 [theme.custom]
 # The active tab is drawn as panel_bg text on an accent background, so panel_bg
 # has to be dark for it to read - same colors as status-left's "#[fg=black,bg=blue]"
@@ -22,6 +23,9 @@ prefix = "ctrl+b"
 reload_config = "prefix+q"
 help = "prefix+?"
 detach = "prefix+d"
+
+# Focus mode: hide the sidebar completely, then restore it with the same key.
+toggle_sidebar = "prefix+b"
 
 # Copy mode
 copy_mode = "prefix+["
@@ -53,7 +57,7 @@ rename_pane = "prefix+shift+o"
 new_tab = "prefix+c"
 rename_tab = "prefix+r"
 close_tab = "prefix+&"
-switch_tab = ["prefix+1..9", "alt+1..9"]
+switch_tab = "alt+1..9"
 previous_tab = ["prefix+ctrl+h", "prefix+p", "alt+left"]
 next_tab = ["prefix+ctrl+l", "prefix+n", "alt+right"]
 
@@ -67,11 +71,29 @@ rename_workspace = "prefix+shift+r"
 close_workspace = "prefix+shift+d"
 previous_workspace = ["prefix+shift+p", "alt+up"]
 next_workspace = ["prefix+shift+n", "alt+down"]
+# prefix+N jumps to the Nth workspace; tabs keep alt+1..9
+switch_workspace = "prefix+1..9"
 
 # Agents
 previous_agent = "prefix+alt+p"
 next_agent = "prefix+alt+n"
 focus_agent = "prefix+alt+1..9"
+
+# Like tmux switch-client -l: flip between the two most recent workspaces.
+# Needs the herdr-last-workspace plugin, which setup.sh links.
+[[keys.command]]
+key = "prefix+tab"
+type = "plugin_action"
+command = "local.last-workspace.toggle"
+description = "Switch to last workspace"
+
+[[keys.command]]
+key = "prefix+m"
+type = "popup"
+command = "herdr-move-pane"
+description = "Move pane to tab or workspace"
+width = "70%"
+height = "70%"
 
 # Swap panes in the chosen direction, matching tmux's leader + Shift + H/J/K/L.
 [[keys.command]]
@@ -97,6 +119,9 @@ command = "herdr pane swap --current --direction right"
 [ui]
 accent = "blue"
 
+# Make the collapsed sidebar disappear instead of leaving a compact status rail.
+sidebar_collapsed_mode = "hidden"
+
 # tmux drew single-line dividers between adjacent panes and no outer frame
 pane_gaps = false
 pane_outer_borders = false
@@ -120,3 +145,4 @@ tab_bar_right = [{ type = "zoom" }, { type = "hostname" }]
 # the basename of the pane cwd. This is what Hyprland shows in the group bar,
 # and it resolves on the server so remote sessions name the remote host.
 window_title = "{hostname}: {workspace}"
+agent_panel_sort = "priority"
