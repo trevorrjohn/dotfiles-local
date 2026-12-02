@@ -31,7 +31,8 @@ outer.top = [{ monitor."built-in" = 4 }, { monitor."main" = 4 }, 4]
 
 [mode.main.binding]
 alt-enter = 'new-window-or-open Ghostty'
-alt-shift-b = 'new-window-or-open Safari'
+# Resolve the default HTTPS browser each time so changes in macOS settings apply.
+alt-shift-b = '''exec-and-forget open -a "$(osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace.URLForApplicationToOpenURL($.NSURL.URLWithString("https://example.com")).path.js')"'''
 alt-shift-p = 'open-terminal Ghostty btop'
 
 alt-1 = 'workspace 1'
