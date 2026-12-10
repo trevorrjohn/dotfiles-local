@@ -164,3 +164,9 @@ Option-Tab opens Apple’s app switcher; keep Option held and use Tab as usual. 
 To disable both mappings until the next Hammerspoon reload, run `hs -c "workspaceSwitcher.stop()"`. Reload with `hs -c "hs.reload()"`. Hammerspoon needs Accessibility permission; Secure Input can prevent these shortcuts from being observed.
 
 Option-Shift-D brings Device Hub and its simulator windows to the current Hyprspace workspace; press it again while Device Hub is frontmost to hide it.
+
+Hammerspoon also checks macOS app registration once a minute. If a regular app
+reports an invalid process ID on two consecutive checks, it sends one notification
+per affected app until registration recovers. This catches the state where an app
+is running but disappears from Hyprspace after an update. It does not restart apps.
+Run `hs -c "appRegistrationMonitor.check()"` to trigger an extra check.

@@ -6,6 +6,60 @@ require("hs.ipc")
 -- hs -c "hs.reload()"
 hs.ipc.cliInstall()
 
+-- Launch Services can retain an app with an invalid PID after an update. Such
+-- apps disappear from Hyprspace even though their underlying process is alive.
+appRegistrationMonitor = {}
+do
+  local state = appRegistrationMonitor
+  local previous, notified = {}, {}
+  local script = [[
+    ObjC.import('AppKit');
+    var apps = $.NSWorkspace.sharedWorkspace.runningApplications;
+    var invalid = [];
+    for (var i = 0; i < apps.count; i++) {
+      var app = apps.objectAtIndex(i);
+      if (Number(app.activationPolicy) === 0 && !app.terminated &&
+          Number(app.processIdentifier) <= 0) {
+        invalid.push({
+          id: app.bundleURL.path.js,
+          name: app.localizedName.js
+        });
+      }
+    }
+    JSON.stringify(invalid);
+  ]]
+
+  function state.check()
+    if state.task then return end
+    state.task = hs.task.new('/usr/bin/osascript', function(code, output)
+      state.task = nil
+      if code ~= 0 then return end
+      local ok, invalid = pcall(hs.json.decode, output)
+      if not ok or type(invalid) ~= 'table' then return end
+      local current = {}
+      for _, app in ipairs(invalid) do
+        current[app.id] = true
+        if previous[app.id] and not notified[app.id] then
+          hs.notify.new({
+            title = 'App registration needs attention',
+            informativeText = app.name .. ' has an invalid macOS process ID. ' ..
+              'Hyprspace may not see it. Refresh its app registration and relaunch it.',
+          }):send()
+          notified[app.id] = true
+        end
+      end
+      for id in pairs(notified) do
+        if not current[id] then notified[id] = nil end
+      end
+      previous = current
+    end, { '-l', 'JavaScript', '-e', script })
+    if not state.task:start() then state.task = nil end
+  end
+
+  state.timer = hs.timer.doEvery(60, state.check)
+  state.check()
+end
+
 -- Toggle Device Hub: activate it, or hide it when already frontmost.
 local deviceHubTask
 local deviceHubShown = false
