@@ -168,5 +168,8 @@ Option-Shift-D brings Device Hub and its simulator windows to the current Hyprsp
 Hammerspoon also checks macOS app registration once a minute. If a regular app
 reports an invalid process ID on two consecutive checks, it sends one notification
 per affected app until registration recovers. This catches the state where an app
-is running but disappears from Hyprspace after an update. It does not restart apps.
+is running but disappears from Hyprspace after an update. For Discord, it also
+refreshes the affected bundle's registration and gracefully relaunches it. This
+can interrupt a call. Recovery is attempted once per bundle path per Hammerspoon
+session; other apps only produce a notification.
 Run `hs -c "appRegistrationMonitor.check()"` to trigger an extra check.

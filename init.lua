@@ -12,6 +12,13 @@ appRegistrationMonitor = {}
 do
   local state = appRegistrationMonitor
   local previous, notified = {}, {}
+  local attempted = {}
+  local repairScript = hs.configdir .. '/init.lua'
+  repairScript = hs.fs.pathToAbsolute(repairScript)
+  -- init.lua is linked from dotfiles-local; resolve it to find the helper.
+  local attributes = hs.fs.symlinkAttributes(repairScript)
+  if attributes and attributes.target then repairScript = attributes.target end
+  repairScript = repairScript:match('^(.*)/') .. '/scripts/repair-discord-registration.zsh'
   local script = [[
     ObjC.import('AppKit');
     var apps = $.NSWorkspace.sharedWorkspace.runningApplications;
@@ -22,7 +29,8 @@ do
           Number(app.processIdentifier) <= 0) {
         invalid.push({
           id: app.bundleURL.path.js,
-          name: app.localizedName.js
+          name: app.localizedName.js,
+          bundleID: app.bundleIdentifier.js
         });
       }
     }
@@ -40,11 +48,26 @@ do
       for _, app in ipairs(invalid) do
         current[app.id] = true
         if previous[app.id] and not notified[app.id] then
-          hs.notify.new({
-            title = 'App registration needs attention',
-            informativeText = app.name .. ' has an invalid macOS process ID. ' ..
-              'Hyprspace may not see it. Refresh its app registration and relaunch it.',
-          }):send()
+          if app.bundleID == 'com.hnc.Discord' and not attempted[app.id] and
+              not state.repairTask then
+            attempted[app.id] = true
+            state.repairTask = hs.task.new('/bin/zsh', function(repairCode)
+              state.repairTask = nil
+              hs.notify.new({
+                title = repairCode == 0 and 'Discord relaunched' or 'Discord recovery needs attention',
+                informativeText = repairCode == 0 and
+                  'Refreshed its macOS app registration so Hyprspace can see it.' or
+                  'Automatic registration repair failed. No further restart will be attempted this session.',
+              }):send()
+            end, { repairScript, app.id })
+            if not state.repairTask:start() then state.repairTask = nil end
+          else
+            hs.notify.new({
+              title = 'App registration needs attention',
+              informativeText = app.name .. ' has an invalid macOS process ID. ' ..
+                'Hyprspace may not see it. Refresh its app registration and relaunch it.',
+            }):send()
+          end
           notified[app.id] = true
         end
       end
