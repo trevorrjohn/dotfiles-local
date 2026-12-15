@@ -14,6 +14,9 @@ config-version = 2
 start-at-login = true
 persistent-workspaces = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
 
+# Keep the laptop workspace on its display when external monitors are connected.
+workspace-to-monitor-force-assignment = { 0 = 'built-in' }
+
 # Hold alt and drag from anywhere inside a tiled window to move and reinsert it at the drop point.
 [mouse-drag]
 enabled = true
