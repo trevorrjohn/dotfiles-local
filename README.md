@@ -173,3 +173,5 @@ refreshes the affected bundle's registration and gracefully relaunches it. This
 can interrupt a call. Recovery is attempted once per bundle path per Hammerspoon
 session; other apps only produce a notification.
 Run `hs -c "appRegistrationMonitor.check()"` to trigger an extra check.
+Run `hs -c "print(hs.inspect({check = appRegistrationMonitor.lastCheck, repair = appRegistrationMonitor.lastRepair}))"`
+to inspect the most recent query and repair result.

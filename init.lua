@@ -39,11 +39,16 @@ do
 
   function state.check()
     if state.task then return end
-    state.task = hs.task.new('/usr/bin/osascript', function(code, output)
+    state.task = hs.task.new('/usr/bin/osascript', function(code, output, stderr)
       state.task = nil
+      state.lastCheck = { exitCode = code, error = stderr }
       if code ~= 0 then return end
       local ok, invalid = pcall(hs.json.decode, output)
-      if not ok or type(invalid) ~= 'table' then return end
+      if not ok or type(invalid) ~= 'table' then
+        state.lastCheck.error = 'Invalid registration query output'
+        return
+      end
+      state.lastCheck.invalid = invalid
       local current = {}
       for _, app in ipairs(invalid) do
         current[app.id] = true
@@ -51,8 +56,10 @@ do
           if app.bundleID == 'com.hnc.Discord' and not attempted[app.id] and
               not state.repairTask then
             attempted[app.id] = true
-            state.repairTask = hs.task.new('/bin/zsh', function(repairCode)
+            state.repairTask = hs.task.new('/bin/zsh', function(repairCode, _, repairError)
               state.repairTask = nil
+              state.lastRepair = { exitCode = repairCode, error = repairError,
+                bundle = app.id }
               hs.notify.new({
                 title = repairCode == 0 and 'Discord relaunched' or 'Discord recovery needs attention',
                 informativeText = repairCode == 0 and
@@ -60,7 +67,10 @@ do
                   'Automatic registration repair failed. No further restart will be attempted this session.',
               }):send()
             end, { repairScript, app.id })
-            if not state.repairTask:start() then state.repairTask = nil end
+            if not state.repairTask:start() then
+              state.repairTask = nil
+              state.lastRepair = { error = 'Could not start repair task', bundle = app.id }
+            end
           else
             hs.notify.new({
               title = 'App registration needs attention',
@@ -76,7 +86,10 @@ do
       end
       previous = current
     end, { '-l', 'JavaScript', '-e', script })
-    if not state.task:start() then state.task = nil end
+    if not state.task:start() then
+      state.task = nil
+      state.lastCheck = { error = 'Could not start registration query' }
+    end
   end
 
   state.timer = hs.timer.doEvery(60, state.check)

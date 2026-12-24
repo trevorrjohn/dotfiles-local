@@ -3,7 +3,8 @@ set -euo pipefail
 
 # Only restart the exact main executable belonging to the affected bundle.
 bundle="$1"
-[[ "$bundle" == "$HOME/Library/Application Support/discord/"app-*/Discord.app ]] || exit 1
+[[ "$bundle" == /Applications/Discord.app ||
+   "$bundle" == "$HOME/Library/Application Support/discord/"app-*/Discord.app ]] || exit 1
 [[ -x "$bundle/Contents/MacOS/Discord" ]] || exit 1
 registrar=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 pid=$(/bin/ps -axo pid=,comm= | /usr/bin/awk -v executable="$bundle/Contents/MacOS/Discord" '
