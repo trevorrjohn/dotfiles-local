@@ -6,6 +6,19 @@ require("hs.ipc")
 -- hs -c "hs.reload()"
 hs.ipc.cliInstall()
 
+-- Bring Hyprspace back after it exits while Hammerspoon is running.
+do
+  local bundleID = 'peachlife.hyprspace'
+  local function ensureHyprspaceIsRunning()
+    if not hs.application.get(bundleID) and hs.application.pathForBundleID(bundleID) then
+      hs.application.launchOrFocusByBundleID(bundleID)
+    end
+  end
+
+  hyprspaceRelaunchTimer = hs.timer.doEvery(5, ensureHyprspaceIsRunning)
+  ensureHyprspaceIsRunning()
+end
+
 -- Launch Services can retain an app with an invalid PID after an update. Such
 -- apps disappear from Hyprspace even though their underlying process is alive.
 appRegistrationMonitor = {}
